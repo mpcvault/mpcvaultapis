@@ -1255,12 +1255,17 @@ message SigningRequest {
     //comment:custom_categories are the MPCVault request labels, including tags on dApp transactions.
     repeated string custom_categories = 1008;
     //symbol_value:2
-    //comment:required_approval_count is the stored manager approval requirement before signing.
+    //comment:required_approval_count is the approval requirement before signing.
+    // For supported pending Policy V1 requests, this reflects the current approval plan. Both counts are zero
+    // when that plan denies the request. Other requests use the legacy manager approval requirement.
     // Returned only by GetSigningRequestDetails.
     uint64 required_approval_count = 1009;
     //symbol_value:1
-    //comment:remaining_approval_count is max(required_approval_count - count(approved_members), 0) while pending;
-    // otherwise 0. Returned only by GetSigningRequestDetails.
+    //comment:remaining_approval_count is the approval gap before signing.
+    // For supported pending Policy V1 requests, the calculation uses distinct approvals that still qualify and
+    // accounts for overlapping approval groups. approved_members retains the full recorded approval history.
+    // For other pending requests, it is max(required_approval_count - count(approved_members), 0).
+    // Terminal requests return zero. Returned only by GetSigningRequestDetails.
     uint64 remaining_approval_count = 1010;
     //comment:approved_members are the approvals already recorded, in stored order. Each entry is the user id and the
     // time of that approval.
