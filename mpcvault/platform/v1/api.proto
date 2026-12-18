@@ -16,6 +16,7 @@ syntax = "proto3";
 
 package mpcvault.platform.v1;
 
+import "google/protobuf/struct.proto";
 import "google/protobuf/wrappers.proto";
 import "google/api/annotations.proto";
 import "mpcvault/platform/v1/error.proto";
@@ -1195,8 +1196,8 @@ message SigningRequest {
         //comment:vault_creation approves a new vault without a chain transaction.
         // Not accepted by CreateSigningRequest or ExecuteSigningRequests.
         VaultCreation vault_creation = 46;
-        //comment:vault_setting_update identifies a vault setting change without exposing its details.
-        // The body is empty. Not accepted by CreateSigningRequest or ExecuteSigningRequests.
+        //comment:vault_setting_update is a vault setting change; GetSigningRequestDetails returns the settings it
+        // replaces and proposes. Not accepted by CreateSigningRequest or ExecuteSigningRequests.
         VaultSettingUpdate vault_setting_update = 47;
         //comment:root_key_generation generates an MPC root key without a chain transaction.
         // Not accepted by CreateSigningRequest or ExecuteSigningRequests.
@@ -1650,9 +1651,25 @@ message VaultCreation {
     string key_path = 2;
 }
 
-//comment:VaultSettingUpdate is an empty marker for a setting change in SigningRequest.vault_uuid's vault.
-// Setting details are not exposed.
-message VaultSettingUpdate {}
+//comment:VaultSettingUpdate is a change to the settings of SigningRequest.vault_uuid's vault: its members and
+// roles, governance quorum, client signer and transaction approval policy. from and to are returned only by
+// GetSigningRequestDetails; GetSigningRequestList returns them unset.
+// Both are JSON objects in the form the MPCVault console uses, with lowerCamelCase field names and enum value names:
+// version (0 for the legacy policy, 1 for Policy V1), members (account.userUuid, role, joinedTime), managerQuorum
+// (the governance quorum), clientSigner (name, publicKey, ipWhitelist), and the policy the version enforces: policy
+// for version 1; policyType, allTransactionsAction, unknownAmountAction, knownAmountPolicies, customPolicies,
+// transferWhitelistPolicies and messageSigningAction for version 0. Zero values are written; fields may be added.
+// An API key in a policy is named "api_key:" followed by its UUID, never by its secret; member and client signer
+// SSH keys carry no comment; address-book labels are not included. Names and other text were written by people
+// and are returned as stored.
+message VaultSettingUpdate {
+    //symbol_value:{"version":1,"managerQuorum":"1","members":[{"account":{"userUuid":"<string>"},"role":"VAULT_MEMBER_ROLE_MANAGER"}],"policy":{"rules":[]}}
+    //comment:from is the vault's settings the change replaces.
+    google.protobuf.Struct from = 1;
+    //symbol_value:{"version":1,"managerQuorum":"2","members":[{"account":{"userUuid":"<string>"},"role":"VAULT_MEMBER_ROLE_MANAGER"}],"policy":{"rules":[]}}
+    //comment:to is the vault's settings after the change.
+    google.protobuf.Struct to = 2;
+}
 
 //comment:RootKeyGeneration is the generation of an MPC root key (ECDSA or EdDSA).
 message RootKeyGeneration {
