@@ -1276,6 +1276,23 @@ message SigningRequest {
     // Unset for terminal requests or when no action applies; evaluation failures return an error.
     // See SigningRequestOperation for approval/signing stages. Execution revalidates permissions and policy.
     SigningRequestOperation pending_operation = 1012;
+    //symbol_value:"<string>"
+    //comment:replaces_tx_hash is set on a request that speeds up a pending Bitcoin transaction: the hash of that transaction. The two spend the same coins, so only one of them can ever confirm. It is not an additional payment.
+    string replaces_tx_hash = 1013;
+    //comment:replaced_by is set when the transaction of this request can no longer confirm because another transaction was confirmed in its place. If same_payment is true the payment was made by that transaction: do not send it again.
+    TransactionReplacement replaced_by = 1014;
+}
+
+//TransactionReplacement is the confirmed transaction that took another transaction's place on chain: it used the same nonce (EVM) or spent one of the same coins (Bitcoin).
+message TransactionReplacement {
+    //required:true
+    //symbol_value:"<string>"
+    //comment:tx_hash is the hash of the confirmed transaction.
+    string tx_hash = 1;
+    //required:true
+    //symbol_value:true
+    //comment:same_payment is true when the confirmed transaction succeeded and pays the same recipient the same amount of the same asset. It is false when it does something else, when it failed on chain, or when the two cannot be compared.
+    bool same_payment = 2;
 }
 
 //comment:SigningApproval is one recorded approval on a signing request.
