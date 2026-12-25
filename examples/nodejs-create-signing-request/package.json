@@ -9,8 +9,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@grpc/proto-loader": "^0.7.11",
-    "cors": "^2.8.5",
+    "@grpc/proto-loader": "^0.8.1",
+    "cors": "^2.8.6",
     "express": "^4.19.2",
     "grpc": "^1.24.11",
     "protobufjs": "^7.6.6"
