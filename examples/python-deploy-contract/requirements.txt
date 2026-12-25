@@ -1,4 +1,4 @@
-grpcio==1.62.3
-grpcio-tools==1.62.3
+grpcio==1.86.1
+grpcio-tools==1.86.1
 protobuf==4.25.8
-requests==2.33.1
+requests==2.34.2
