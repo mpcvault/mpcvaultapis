@@ -158,6 +158,35 @@ service PlatformAPI {
             body: "*"
         };
     };
+
+    // ProposeBatchPaymentSigningRequest proposes one stage of an existing batch.
+    // Every attempt requires the creating key with current write access in the
+    // same organization and vault. Missing and inaccessible batches return the
+    // same INVALID_ARGUMENT status, message and details, including a wrong creator.
+    // Zero or unknown stages give INVALID_ARGUMENT. An incompatible stage or
+    // unsupported wallet gives FAILED_PRECONDITION. Only active dashboard wallets
+    // are eligible. Access and subscription checks apply on every attempt.
+    // Each (batch, stage) creates at most one request, even on concurrent retries.
+    // Before checking readiness or returning any result (including waiting),
+    // check both stages across all workflows, including
+    // the web app. Each linked request must uniquely match organization, vault,
+    // wallet, batch and stage in both directions. Lost, ambiguous or inconsistent
+    // links take precedence over existing results and give FAILED_PRECONDITION
+    // without identifying any request. Otherwise a previously proposed stage
+    // returns its original UUID even after batch or prerequisite status changes.
+    // Only pending batches may create new requests. Other states give
+    // FAILED_PRECONDITION. Pending request limits apply only to new requests.
+    // These gRPC statuses are gateway transport errors over HTTP. An expired
+    // subscription or pending request limit uses the corresponding ServiceErrorCode
+    // in Error with RESULT_UNSPECIFIED and an empty UUID. Other subscription
+    // failures use transport errors. Success always has a nonzero result.
+    // The method never approves, signs or broadcasts. Vault policy still applies.
+    rpc ProposeBatchPaymentSigningRequest (ProposeBatchPaymentSigningRequestRequest) returns (ProposeBatchPaymentSigningRequestResponse){
+        option (google.api.http) = {
+            post: "/v1/proposeBatchPaymentSigningRequest"
+            body: "*"
+        };
+    };
 }
 
 message GetWalletInfoRequest {
@@ -2103,4 +2132,47 @@ message GetPendingSigningRequestsResponse {
     // Evaluation failures or the response-size limit return an RPC error instead of partial results.
     repeated SigningRequest signing_requests = 1;
     Error error = 2;
+}
+
+message ProposeBatchPaymentSigningRequestRequest {
+    enum Stage {
+        STAGE_UNSPECIFIED = 0;
+        // EVM ERC-20 only. Propose the token allowance transaction.
+        STAGE_APPROVAL = 1;
+        // EVM ERC-20 requires a confirmed successful approval first.
+        // Start here for EVM native, BTC and Sui batches.
+        STAGE_SEND = 2;
+    }
+    //required:true
+    //comment:batch_payment_uuid identifies a batch created with CreateBatchPayment.
+    string batch_payment_uuid = 1;
+    //required:true
+    //comment:stage is explicit. Zero and unknown values are invalid. Retry the same stage after a lost response.
+    Stage stage = 2;
+}
+
+message ProposeBatchPaymentSigningRequestResponse {
+    enum Result {
+        RESULT_UNSPECIFIED = 0;
+        RESULT_CREATED = 1;
+        // The same stage already has a request, possibly completed or rejected.
+        // Check its current state with GetBatchPaymentDetails. No replacement is created.
+        RESULT_EXISTING = 2;
+        // Only for EVM ERC-20 STAGE_SEND. An approval exists but is unconfirmed.
+        // STAGE_SEND reads persisted status only. Poll GetBatchPaymentDetails
+        // to trigger refresh. Retry only transient lookup errors. Stop on lost
+        // access, invalid input or terminal failure. Persistence is
+        // asynchronous, so repeat polling and STAGE_SEND while still waiting.
+        // A signature or transaction hash does not establish on-chain success.
+        // STAGE_SEND checks readiness and creates the send request when ready.
+        // A new ERC-20 send with missing or failed approval gives FAILED_PRECONDITION.
+        RESULT_WAITING_FOR_APPROVAL = 3;
+    }
+    //comment:signing_request_uuid is nonempty for RESULT_CREATED and RESULT_EXISTING. Otherwise empty or omitted. Branch on result.
+    string signing_request_uuid = 1;
+    //comment:result describes this proposal attempt, not the outcome of signing or payment.
+    Result result = 2;
+    // Check error first. An omitted result means RESULT_UNSPECIFIED and
+    // is invalid without an error, just like an explicit zero result.
+    Error error = 3;
 }
