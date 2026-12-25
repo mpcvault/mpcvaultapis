@@ -1457,6 +1457,11 @@ message SwapRoute {
     //comment:gas_cost_usd is the US dollar figure stored on the quote. It is not a price looked up when the signing
     // request is read.
     string gas_cost_usd = 5;
+    //symbol_value:"0.000263823345789231"
+    //comment:native_fee_amount is the additional bridge fee in whole units of the source network's
+    // native coin. Display this exact decimal with the source network and native symbol separately
+    // from the input amount and gas. Empty means no additional fee was recorded.
+    string native_fee_amount = 6;
 }
 
 //comment:SwapQuote is the quote stored next to a swap. It is not part of the chain transaction.
